@@ -3,6 +3,10 @@ import PDFDocument from 'pdfkit';
 import { verificarToken, verificarRol, AuthRequest } from '../middlewares/auth';
 import { prisma } from '../lib/prisma';
 
+// Fechas en formato colombiano (día/mes/año) en el PDF
+const fechaCO = (f: Date | string) =>
+  new Date(f).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' });
+
 const router = Router();
 
 router.get('/proyecto/:proyectoId', verificarToken, verificarRol('ADMIN', 'GERENTE'), async (req: AuthRequest, res: Response) => {
@@ -43,7 +47,7 @@ router.get('/proyecto/:proyectoId', verificarToken, verificarRol('ADMIN', 'GEREN
     doc.fontSize(11).font('Helvetica').fillColor('#475569');
     doc.text(`Descripción: ${proyecto.descripcion}`);
     doc.text(`Gerente: ${proyecto.gerente.nombre}`);
-    doc.text(`Plazo: ${new Date(proyecto.fechaInicio).toLocaleDateString()} - ${new Date(proyecto.fechaFin).toLocaleDateString()}`);
+    doc.text(`Plazo: ${fechaCO(proyecto.fechaInicio)} - ${fechaCO(proyecto.fechaFin)}`);
     doc.text(`Estado: ${proyecto.estado}`);
     doc.moveDown(2);
 
@@ -55,11 +59,11 @@ router.get('/proyecto/:proyectoId', verificarToken, verificarRol('ADMIN', 'GEREN
     doc.moveDown(2);
 
     if (vencidas > 0) {
-      doc.fillColor('#ef4444').fontSize(14).font('Helvetica-Bold').text('⚠️ Tareas Vencidas');
+      doc.fillColor('#ef4444').fontSize(14).font('Helvetica-Bold').text('Tareas vencidas');
       doc.moveDown(0.5);
       doc.fontSize(10).font('Helvetica').fillColor('#475569');
       proyecto.tareas.filter((t: any) => new Date(t.fechaLimite) < new Date() && t.estado !== 'TERMINADA').forEach((t: any) => {
-        doc.text(`• ${t.nombre} (Venció: ${new Date(t.fechaLimite).toLocaleDateString()}) - Asignado a: ${t.asignadoA?.nombre || 'Sin asignar'}`);
+        doc.text(`• ${t.nombre} (Venció: ${fechaCO(t.fechaLimite)}) - Asignado a: ${t.asignadoA?.nombre || 'Sin asignar'}`);
       });
       doc.moveDown(2);
     }
@@ -76,7 +80,7 @@ router.get('/proyecto/:proyectoId', verificarToken, verificarRol('ADMIN', 'GEREN
     });
 
     doc.moveDown(2);
-    doc.fillColor('#94a3b8').fontSize(9).font('Helvetica').text(`Generado el ${new Date().toLocaleString()} por SGPE`, { align: 'center' });
+    doc.fillColor('#94a3b8').fontSize(9).font('Helvetica').text(`Generado el ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' })} por SGPE`, { align: 'center' });
     doc.end();
   } catch (error: any) {
     res.status(500).json({ success: false, message: 'Error al generar reporte' });
