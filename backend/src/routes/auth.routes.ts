@@ -159,6 +159,42 @@ router.post('/login', loginLimiter, validate([
   }
 });
 
+// Demostración pública: entra con un usuario de ejemplo sin contraseña (solo si MODO_DEMO=true)
+router.post('/demo', async (_req: Request, res: Response) => {
+  if (process.env.MODO_DEMO !== 'true') {
+    res.status(404).json({ success: false, message: 'No disponible' });
+    return;
+  }
+  try {
+    const correo = process.env.DEMO_CORREO || 'laura@sgpe.com';
+    const usuario = await prisma.usuario.findUnique({ where: { correo } });
+    if (!usuario || !usuario.activo) {
+      res.status(503).json({ success: false, message: 'El usuario de demostración no existe' });
+      return;
+    }
+    await prisma.usuario.update({
+      where: { id: usuario.id },
+      data: { intentosFallidos: 0, bloqueadoHasta: null, estado: 'ACTIVO', ultimaConexion: new Date() },
+    });
+    const { accessToken, refreshToken } = await generarTokens(usuario);
+    res.json({
+      success: true,
+      data: {
+        usuario: {
+          id: usuario.id, codigo: usuario.codigo, nombre: usuario.nombre, correo: usuario.correo,
+          rol: usuario.rol, estado: 'ACTIVO', avatar: usuario.avatar, emailVerificado: usuario.emailVerificado,
+          noMolestarActivo: usuario.noMolestarActivo, noMolestarInicio: usuario.noMolestarInicio, noMolestarFin: usuario.noMolestarFin,
+        },
+        token: accessToken,
+        refreshToken
+      },
+      message: 'Sesión de demostración iniciada'
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Error al iniciar la demostración' });
+  }
+});
+
 router.post('/refresh', async (req: Request, res: Response) => {
   try {
     const { refreshToken } = req.body;

@@ -4,6 +4,7 @@ import type { ApiResponse, AuthData, Usuario, Proyecto, Tarea, Comentario, Notif
 export const authService = {
   login: (correo: string, contrasena: string) =>
     api.post<ApiResponse<AuthData>>('/auth/login', { correo, contrasena }),
+  demo: () => api.post<ApiResponse<AuthData>>('/auth/demo'),
   register: (data: { nombre: string; correo: string; contrasena: string; rol?: string }) =>
     api.post<ApiResponse<AuthData>>('/auth/register', data),
   forgotPassword: (correo: string) =>
