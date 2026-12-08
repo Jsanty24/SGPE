@@ -92,7 +92,8 @@ function TiltCard({ children, isLowEnd: low }: { children: React.ReactNode; isLo
 
 /* ─── Page ────────────────────────────────────────────────── */
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginDemo } = useAuth();
+  const modoDemo = import.meta.env.VITE_MODO_DEMO === 'true';
   const { error: toastError } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -129,6 +130,16 @@ export default function LoginPage() {
       navigate('/proyectos');
     } catch (err: any) {
       toastError('Error al iniciar sesión', err.response?.data?.message || 'Credenciales inválidas');
+    } finally { setLoading(false); }
+  };
+
+  const entrarDemo = async () => {
+    try {
+      setLoading(true);
+      await loginDemo();
+      navigate('/proyectos');
+    } catch (err: any) {
+      toastError('No se pudo abrir la demo', err.response?.data?.message || 'Intenta de nuevo en un minuto');
     } finally { setLoading(false); }
   };
 
@@ -238,6 +249,13 @@ export default function LoginPage() {
                   ) : 'Iniciar Sesión →'}
                 </motion.button>
               </form>
+
+              {modoDemo && (
+                <button type="button" onClick={entrarDemo} disabled={loading}
+                  className="mt-4 w-full py-3 rounded-2xl font-semibold border border-primary-400/40 text-primary-300 hover:bg-primary-400/10 transition-colors disabled:opacity-50">
+                  Entrar como demo
+                </button>
+              )}
 
               <p className="mt-6 text-center text-sm" style={{ color: 'var(--muted-color)' }}>
                 ¿No tienes cuenta?{' '}

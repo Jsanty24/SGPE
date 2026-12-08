@@ -1,0 +1,27 @@
+# Servidor (backend) de SGPE en Render, plan gratis.
+# DATABASE_URL se pega a mano en Render: es la cadena de conexión de Supabase.
+# DB_SCHEMA=sgpe guarda las tablas en su propio esquema y no toca las del esquema public.
+services:
+  - type: web
+    name: sgpe-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npx prisma generate
+    startCommand: npm run start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        value: https://sgpe-pi.vercel.app
+      - key: DB_SCHEMA
+        value: sgpe
+      - key: MODO_DEMO
+        value: "true"
+      - key: DEMO_CORREO
+        value: laura@sgpe.com

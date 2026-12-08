@@ -9,6 +9,7 @@ interface AuthContextType {
   refreshToken: string | null;
   loading: boolean;
   login: (correo: string, contrasena: string) => Promise<void>;
+  loginDemo: () => Promise<void>;
   register: (data: { nombre: string; correo: string; contrasena: string; rol?: string }) => Promise<void>;
   logout: () => void;
   refreshUser: (updatedData?: Partial<Usuario>) => void;
@@ -58,6 +59,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  const loginDemo = useCallback(async () => {
+    const { data } = await authService.demo();
+    if (data.success && data.data) {
+      guardarSesion(data.data.token, data.data.refreshToken, data.data.usuario);
+    }
+  }, []);
+
   const register = useCallback(async (regData: { nombre: string; correo: string; contrasena: string; rol?: string }) => {
     const { data } = await authService.register(regData);
     if (!data.success) throw new Error(data.message || 'Error al registrarse');
@@ -87,11 +95,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(() => ({
-    usuario, token, refreshToken, loading, login, register, logout, refreshUser,
+    usuario, token, refreshToken, loading, login, loginDemo, register, logout, refreshUser,
     isAuthenticated: !!token,
     presenciaUsuarios,
     socket: null,
-  }), [usuario, token, refreshToken, loading, login, register, logout, refreshUser, presenciaUsuarios]);
+  }), [usuario, token, refreshToken, loading, login, loginDemo, register, logout, refreshUser, presenciaUsuarios]);
 
   usePresencia(token, (update) => {
     setPresenciaUsuarios(prev => ({
