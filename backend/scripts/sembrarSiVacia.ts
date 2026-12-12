@@ -18,9 +18,20 @@ async function main() {
     execSync('npx prisma db seed', { stdio: 'inherit' });
     return;
   }
-  console.log(`La base ya tiene ${usuarios} usuarios; no se cargan datos de ejemplo.`);
+  if (process.env.MODO_DEMO !== 'true') {
+    console.log(`La base ya tiene ${usuarios} usuarios; no se cargan datos de ejemplo.`);
+    return;
+  }
 
-  if (process.env.MODO_DEMO !== 'true') return;
+  // Solo en la demo pública: si todavía tiene los datos de ejemplo antiguos (proyectos de software),
+  // se recargan los nuevos (casos de agencia). Se reconoce por el proyecto de ejemplo antiguo.
+  const antiguo = await prisma.proyecto.findFirst({ where: { nombre: 'App Móvil Fintech' } });
+  if (antiguo) {
+    console.log('Demo con datos de ejemplo antiguos: recargando los datos de ejemplo nuevos...');
+    execSync('npx prisma db seed', { stdio: 'inherit' });
+    return;
+  }
+  console.log(`La base ya tiene ${usuarios} usuarios; no se cargan datos de ejemplo.`);
   const correo = process.env.DEMO_CORREO || 'laura@sgpe.com';
   const existe = await prisma.usuario.findUnique({ where: { correo } });
   if (existe) return;
